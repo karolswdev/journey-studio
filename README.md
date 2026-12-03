@@ -1,33 +1,157 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Journey Studio logo" width="68" height="68" />
+
 # Journey Studio
 
-[![CI](https://github.com/karolswdev/journey-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/karolswdev/journey-studio/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node >= 20.11](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen.svg)](package.json)
-
 **Record, run, and visually review end-to-end journeys on your live web and iOS apps.**  
-Journeys are plain JSON files committed in your repository — no proprietary cloud, no database, no lock-in.
+Plain JSON files in Git. One Playwright & iOS runner. Built for Product, Engineering, and Design.
+
+[![CI](https://github.com/karolswdev/journey-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/karolswdev/journey-studio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7c3aed.svg)](LICENSE)
+[![Node >= 20.11](https://img.shields.io/badge/node-%3E%3D20.11-16a34a.svg)](package.json)
+[![Playwright](https://img.shields.io/badge/Playwright-ready-2563eb.svg)](docs/JOURNEYS.md)
+[![iOS Simulator](https://img.shields.io/badge/iOS-Simulator-111827.svg)](docs/IOS.md)
+
+[Quick Start](#-quick-start) · [Live Film Showcase](#-see-a-real-run-in-motion) · [Three Perspectives](#-one-tool-three-perspectives) · [CI & Playwright](#-ci--playwright-drop-in) · [Docs](#-documentation)
+
+<br />
+
+<img src="docs/assets/hero-storyboard.webp" alt="Journey Studio Product Storyboard inspecting a real Pantrybot mobile journey with live assertion overlays and playback scrubber" width="100%" />
+
+<sub><em>Journey Studio inspecting a real Pantrybot journey (<code>home/see-what-an-answer-found</code>) — every assertion is measured directly on the captured frame, with step-by-step playback, rail thumbnails, and live pass status.</em></sub>
+
+</div>
 
 ---
 
 ## Why Journey Studio?
 
-- **Visual authoring, Git-native files:** Interact with your live app inside the Studio; clicks, inputs, and element assertions become clean `*.journey.json` files diffed in Git.
-- **One runner everywhere:** Recording, the Studio UI, CLI (`journey-studio run`), and `@playwright/test` (`registerJourneys`) execute through the exact same Playwright / iOS runner.
-- **Built for Product, Engineering, and Design:** Developers inspect files, locators, and Playwright exports; PMs and designers review live storyboards, auto-generated screen galleries, navigation maps, and 60 fps motion films — and pin comments directly to GitHub issues.
-- **Zero-infrastructure footprint:** Runs locally with Node 20.11+ and Playwright, or ships as a read-only static bundle / Docker container for team review.
+Most E2E tools force a tradeoff: either brittle code-only scripts that designers and PMs never read, or proprietary SaaS recorders locked behind a cloud paywall.
 
-```mermaid
-flowchart LR
-    A["1. Record Live\n(Browser or iOS Simulator)"] --> B["2. Plain JSON in Git\n(journeys/*.journey.json)"]
-    B --> C["3. Run in CI\n(Playwright + JUnit + 60fps Film)"]
-    C --> D["4. Team & Design Review\n(Screens, Map, Pins → GitHub Issues)"]
+**Journey Studio gives you both — with zero database and zero lock-in:**
+
+- **Record visually, store as plain Git JSON.** Click through your live app; every interaction becomes a clean, diffable `*.journey.json` file using durable accessible locators (`role`, `label`, `testId`, `ref`).
+- **One runner everywhere.** Recording replay, the Studio UI, headless CLI (`journey-studio run`), and `@playwright/test` (`registerJourneys`) all execute the exact same runner.
+- **Visual proof that doubles as Design Review.** Every run automatically populates a searchable **Screens** gallery, an auto-generated **Navigation Map**, live **Style** tokens, and **60 fps motion films** — with pinned comments that sync two-way with GitHub Issues.
+- **Runs anywhere.** Local Node 20.11+ & Playwright on your laptop, GitHub Actions in CI, iOS Simulator on macOS, or a read-only Docker bundle hosted for your whole team.
+
+---
+
+## 🎬 See a Real Run in Motion
+
+Pass `--film --color-scheme light,dark` to capture constant-rate **60 fps H.264/WebM recordings** with gliding pointer overlays, click ripples, and synchronized step markers (`film.json`) — proving that sheet springs, transitions, and dark mode actually feel right.
+
+<div align="center">
+
+| Light Mode (`--color-scheme light`) | Dark Mode (`--color-scheme dark`) |
+| :---: | :---: |
+| <img src="docs/assets/demo-film-light.gif" alt="Pantrybot food sheet journey recorded in light mode" width="280" /> | <img src="docs/assets/demo-film-dark.gif" alt="Pantrybot food sheet journey recorded in dark mode" width="280" /> |
+
+<sub><em>Real recorded runs of Pantrybot's <code>motion/open-and-close-the-food-sheet</code> journey — both light and dark modes captured from a single command.</em></sub>
+
+</div>
+
+### The Exact Journey File That Drove Both Runs
+
+```json
+{
+  "name": "Open and close the food sheet",
+  "viewport": "promax",
+  "setup": {
+    "use": "kitchen",
+    "preset": "empty",
+    "values": {
+      "items": [
+        { "name": "Greek yogurt", "location": "fridge", "quantity": 2, "unit": "pots", "days": 2 },
+        { "name": "Spinach", "location": "fridge", "quantity": 1, "unit": "bags", "days": 3 },
+        { "name": "Cheddar", "location": "fridge", "quantity": 1, "unit": "blocks", "days": 9 }
+      ]
+    }
+  },
+  "start": "/inventory?view=date",
+  "steps": [
+    {
+      "action": "click",
+      "target": { "role": "button", "name": "Greek yogurt", "exact": false },
+      "expect": [
+        { "type": "visible", "target": { "testId": "inventory-food-sheet" } },
+        { "type": "visible", "target": { "testId": "food-sheet-opened" } }
+      ]
+    },
+    {
+      "action": "click",
+      "target": { "testId": "food-sheet-opened" },
+      "expect": [{ "type": "text", "text": "Opened" }]
+    },
+    {
+      "action": "click",
+      "target": { "role": "button", "name": "Close", "exact": true },
+      "expect": [{ "type": "hidden", "target": { "testId": "inventory-food-sheet" } }]
+    }
+  ]
+}
+```
+
+### Example CLI Run Output
+
+```text
+$ npx journey-studio run motion/open-and-close-the-food-sheet --film --viewport promax --color-scheme light,dark
+
+  ✓ motion/open-and-close-the-food-sheet  [promax · light]   passed  3 steps   7.6s film (58 fps · 1.2 MB)
+  ✓ motion/open-and-close-the-food-sheet  [promax · dark]    passed  3 steps   7.6s film (59 fps · 1.2 MB)
+
+  2 passed · 0 failed  (artifacts → .journey-studio/runs/)
 ```
 
 ---
 
-## Quick Start
+## ✨ One Tool, Three Perspectives
 
-### Try the bundled demo (no project required)
+Flip between **Product**, **Dev**, and **Designer** views in the top bar — every view reads and writes the exact same Git-tracked files.
+
+### 1. Dev Mode — Steps, JSON, Generated Playwright & Live Inspector
+
+Edit steps, inspect accessible locators, switch directly to raw `.journey.json` or generated `.spec.mjs` Playwright code, and resume live recording from any step.
+
+<img src="docs/assets/dev-ide.webp" alt="Journey Studio Dev IDE showing step tree, Preview/JSON/Playwright tabs, live screen highlight, and step inspector" width="100%" />
+
+### 2. Product Storyboards — Visual Proof Anyone Can Read
+
+Every passing step proves itself on a real screenshot with assertion overlays (including transient toasts, hidden elements, and scrolled regions) — no deciphering test logs.
+
+<img src="docs/assets/storyboard-freeze.webp" alt="Journey Studio Product Storyboard verifying a transient toast and updated inventory list in Pantrybot" width="100%" />
+
+### 3. Designer Suite — Screens, Auto-Generated Map & Live Style Tokens
+
+Zero manual Figma screenshot updates. Journey Studio builds a live screen catalog, navigation graph, and light/dark design-token sheet straight from your running app.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/designer-screens.webp" alt="Auto-captured Screens gallery showing 51 pages and 50 dialogs across desktop and mobile" width="100%" />
+      <br />
+      <strong>Screens Gallery</strong> — Every page, dialog &amp; menu auto-captured across desktop and mobile, ready for pinned review comments.
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/designer-map.webp" alt="Auto-generated Navigation Map connecting 72 verified Pantrybot journeys" width="100%" />
+      <br />
+      <strong>Navigation Map</strong> — Auto-generated graph of every verified journey transition and unreached screen. Nothing drawn by hand.
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/designer-style.webp" alt="Live Style token inspector showing 161 colour ramps read straight from the running app" width="100%" />
+  <br />
+  <sub><strong>Live Style Tokens</strong> — CSS custom properties, color ramps, radii, shadows, and typography read directly from your running app in Light and Dark mode.</sub>
+</p>
+
+---
+
+## 🚀 Quick Start
+
+### 1. Try the Bundled Demo (30 seconds, zero setup)
 
 ```sh
 git clone https://github.com/karolswdev/journey-studio.git
@@ -36,76 +160,40 @@ npm ci && npm run build
 npm run demo
 ```
 
-### Run against any existing web app (zero config)
+### 2. Point at Any Running Web App (zero config)
 
 ```sh
 npx journey-studio http://localhost:3000
 ```
 
-### Add to your repository
+### 3. Add to Your Project
 
-Requires **Node 20.11+** and Playwright in your project (`npm i -D playwright` + `npx playwright install chromium`, or local Chrome via `browser: { channel: "chrome" }`).
+Requires **Node 20.11+** and Playwright (`npm i -D playwright && npx playwright install chromium`, or local Chrome via `browser: { channel: "chrome" }`).
 
 ```sh
-npx journey-studio init     # Creates journey.config.mjs and journeys/
+npx journey-studio init     # Scaffolds journey.config.mjs and journeys/
 npx journey-studio          # Opens the Studio UI
 npx journey-studio run      # Runs all journeys headlessly (exits 1 on failure)
 ```
 
 ---
 
-## One Tool, Three Perspectives
+## 🧩 Built for Real-World Apps
 
-Switch views in the Studio top bar — every perspective reads and writes the exact same journey files:
-
-| Perspective | Built For | What You Get |
+| Capability | What It Solves | Guide |
 | --- | --- | --- |
-| **Product** | PMs & founders | Visual storyboards on real app screenshots, coverage & pass status, click-to-add checks, and frame-by-frame playback. |
-| **Dev** | Engineers | File explorer, editable JSON steps, accessible locator inspector, live Playwright code export, and terminal run output. |
-| **Designer** | Designers & QA | Auto-generated **Screens** gallery, **Map** of verified screen transitions, live **Style** token inspector (light/dark), and pinned review threads. |
+| **Page & Dialog Definitions** | Define `{ "ref": "login.email" }` once; `pages scan` crawls your app and `pages check` catches locator drift in CI. | [Pages & Review](docs/PAGES-AND-REVIEW.md) |
+| **Declarative Scenarios** | Separate test data (`journeys/starts/*.start.json`) from seeding hooks (`fromApp`, `fromHttp`, `fromCommand`, `browserStorage`). Ships runnable examples in **Node, Python, Go, and .NET**. | [Scenarios](docs/SCENARIOS.md) · [App Contract](docs/APP-CONTRACT.md) |
+| **60 fps Film Capture** | Audit real animation timing and transitions frame by frame (`←` `→`, 0.25×–1×) with synchronized `film.json` step markers. | [Film Recording](docs/FILM.md) |
+| **Native iOS Simulator** | Record, run, and film iOS apps using a single zero-dependency Swift UI-test agent (`ios/JourneyStudioAgent.swift`). | [iOS Guide](docs/IOS.md) |
+| **Read-Only Team Hosting** | Package journeys, captures, docs, and 60 days of git history into a read-only bundle or Docker image with role-based keys and two-way GitHub Issue sync. | [Team Hosting](docs/SERVING.md) |
+| **Smart Incremental Reuse** | Fingerprints journey + scenario + git checkout so unchanged passing journeys are reused locally (`--fresh` forces a full run). | [CLI & Config](docs/CONFIGURATION.md) |
 
 ---
 
-## Example Journey
+## ⚙️ CI & Playwright Drop-In
 
-Journeys are concise, readable, and use durable accessible locators (`role`, `label`, `testId`, `ref`) plus `{{...}}` scenario variables:
-
-```json
-{
-  "name": "Sign in with email and password",
-  "setup": { "use": "shop", "preset": "signedOut" },
-  "start": "/#/login",
-  "steps": [
-    { "action": "fill", "target": { "label": "Email" }, "value": "{{user.email}}" },
-    { "action": "fill", "target": { "label": "Password" }, "value": "{{user.password}}" },
-    {
-      "action": "click",
-      "target": { "role": "button", "name": "Sign in" },
-      "expect": [
-        { "type": "text", "text": "Shopping list" },
-        { "type": "text", "text": "Signed in as {{user.name}}" }
-      ]
-    }
-  ]
-}
-```
-
----
-
-## Core Capabilities
-
-- **Reusable Page & Dialog Definitions** — Run `npx journey-studio pages scan` to map pages, dialogs, and menus once; journeys reference `{ "ref": "login.email" }` and `pages check` catches locator drift in CI. → [Pages & Design Review](docs/PAGES-AND-REVIEW.md)
-- **Declarative Scenarios & Seeding** — Separate test data (`journeys/starts/*.start.json`) from seeding hooks (`fromApp()`, `fromHttp()`, `fromCommand()`, `browserStorage()`, `signIn()`). Includes automatic leak cleanup, secret masking, and working examples in **Node, Python, Go, and .NET**. → [Scenarios & Starting Data](docs/SCENARIOS.md) · [App Contract](docs/APP-CONTRACT.md)
-- **60 fps Film Recording** — Pass `--film` to capture constant-rate H.264/WebM video with synchronized step markers (`film.json`) and pointer/tap overlays to audit real animation smoothness. → [Film Recording](docs/FILM.md)
-- **iOS Simulator Journeys** — Record, run, and film native/hybrid iOS apps with a single zero-dependency Swift UI-test agent (`ios/JourneyStudioAgent.swift`). → [iOS Guide](docs/IOS.md)
-- **Read-Only Team Hosting & GitHub Sync** — Bundle journeys, captures, and git history (`journey-studio bundle`) and serve read-only via CLI or Docker (`journey-studio serve`) with role-based access and two-way GitHub issue sync. → [Team Hosting & Docker](docs/SERVING.md)
-- **Smart Incremental Runs** — Automatically fingerprints journeys, scenarios, and git checkout state so unchanged passing journeys are reused locally (`--fresh` forces a full run). → [CLI & Configuration](docs/CONFIGURATION.md)
-
----
-
-## CI Integration
-
-Add Journey Studio to GitHub Actions (or any CI) in three lines:
+Run data validation, headless journeys, and locator drift checks in GitHub Actions:
 
 ```yaml
 - run: npx playwright install --with-deps chromium
@@ -114,7 +202,7 @@ Add Journey Studio to GitHub Actions (or any CI) in three lines:
 - run: npx journey-studio pages check
 ```
 
-Or run every journey as native tests inside an existing `@playwright/test` suite:
+Or drop every journey directly into an existing `@playwright/test` suite:
 
 ```js
 import { test } from "@playwright/test";
@@ -125,7 +213,7 @@ await registerJourneys(test);
 
 ---
 
-## Documentation
+## 📚 Documentation
 
 | Guide | Covers |
 | --- | --- |
@@ -144,14 +232,14 @@ await registerJourneys(test);
 ## Current Limitations
 
 - **Chromium only** for web journeys (one tab per journey).
-- **No built-in recorder support** yet for file uploads, drag-and-drop gestures, or iframe-scoped locators (these can still be authored with `css` targets).
-- **Live streaming** runs at ~15–25 fps for interactive authoring — use `--film` for true 60 fps motion inspection.
-- **Retention:** `.journey-studio/runs/` keeps the latest 30 runs per journey (plus any run pinned to a review thread).
+- **No built-in recorder actions** yet for file uploads, drag-and-drop gestures, or iframe-scoped locators (these can still be authored with `css` targets).
+- **Live preview streaming** runs at ~15–25 fps for authoring — pass `--film` for true 60 fps motion inspection.
+- **Run retention** keeps the latest 30 runs per journey (plus any run pinned to a review thread).
 
 ---
 
 ## Contributing & License
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and commands, [AGENTS.md](AGENTS.md) for core engineering invariants, and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, [AGENTS.md](AGENTS.md) for core engineering invariants, and [SECURITY.md](SECURITY.md) for vulnerability reporting.
 
 Released under the [MIT License](LICENSE).
