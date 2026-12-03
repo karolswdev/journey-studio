@@ -1,0 +1,54 @@
+# The Corner Shop in each stack, one service per stack. This is how the examples are run:
+#
+#   docker compose up --build python     the app alone, at http://127.0.0.1:4481
+#   cd python && node ../../../bin/journey-studio.mjs run     its journeys; the Studio starts and stops the service
+#
+# The fixed project name keeps these containers apart from every other compose project on the machine.
+name: journey-studio-examples
+
+x-app: &app
+  # A small init as process 1, so the app stops at once when the container is asked to stop.
+  init: true
+  stop_grace_period: 5s
+
+x-token: &token
+  # The service token switches the scenario address on. Unset, the examples use "example-token"; set to an empty
+  # string, the app is started without a token and has no scenario address (which is why this is "-" and not ":-").
+  JOURNEY_TOKEN: ${JOURNEY_TOKEN-example-token}
+
+services:
+  python:
+    build: ./python
+    <<: *app
+    environment:
+      <<: *token
+      PORT: "4481"
+    ports:
+      - "127.0.0.1:4481:4481"
+
+  go:
+    build: ./go
+    <<: *app
+    environment:
+      <<: *token
+      PORT: "4482"
+    ports:
+      - "127.0.0.1:4482:4482"
+
+  dotnet:
+    build: ./dotnet
+    <<: *app
+    environment:
+      <<: *token
+      PORT: "4483"
+    ports:
+      - "127.0.0.1:4483:4483"
+
+  node:
+    build: ./node
+    <<: *app
+    environment:
+      <<: *token
+      PORT: "4484"
+    ports:
+      - "127.0.0.1:4484:4484"

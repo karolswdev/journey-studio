@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Disposable Journey Studio runtime data
+.journey-studio/
+.studio-bundle/
+
+# Logs & coverage
+*.log
+npm-debug.log*
+coverage/
+
+# Environment & local secrets
+.env
+.env.*
+*.key
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

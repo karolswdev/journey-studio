@@ -1,0 +1,15 @@
+{
+  "name": "Weekly shop",
+  "description": "Robin in Sweden, signed in, three things to buy, a delivery offer showing.",
+  "setup": "shop",
+  "values": {
+    "shopper": "Robin",
+    "country": "SE",
+    "items": [
+      { "name": "Strawberries", "aisle": "Produce" },
+      { "name": "Oat milk", "aisle": "Dairy" },
+      { "name": "Sourdough", "aisle": "Bakery" }
+    ],
+    "flags": { "banner": "Free delivery in {{country}} this week" }
+  }
+}

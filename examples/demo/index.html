@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corner Shop</title>
+<style>
+  :root { --ink:#1c2024; --muted:#60646c; --line:#e0e1e6; --bg:#f9f9fb; --card:#fff; --brand:#3e63dd; --bad:#ce2c31; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); }
+  header b { font-size:16px; } header span { color:var(--muted); margin-left:auto; }
+  main { max-width:640px; margin:32px auto; padding:0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
+  h1 { font-size:22px; margin:0 0 4px; } p.sub { color:var(--muted); margin:0 0 20px; }
+  label { display:block; font-weight:600; font-size:13px; margin:14px 0 6px; }
+  input[type=text], input[type=email], input[type=password], select { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  button { font:inherit; font-weight:600; padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--brand); border-color:var(--brand); color:#fff; }
+  button.link { border:0; background:none; color:var(--brand); padding:0; }
+  .error { color:var(--bad); font-size:13px; margin-top:6px; }
+  .row { display:flex; gap:10px; align-items:end; } .row > div { flex:1; }
+  ul { list-style:none; padding:0; margin:18px 0 0; }
+  li { display:flex; align-items:center; gap:12px; padding:12px 4px; border-top:1px solid var(--line); }
+  li.done .name { text-decoration:line-through; color:var(--muted); }
+  li .name { flex:1; } li small { color:var(--muted); }
+  .empty { color:var(--muted); padding:28px 0 6px; text-align:center; }
+  .bar { display:flex; align-items:center; gap:12px; margin-top:16px; color:var(--muted); font-size:13px; }
+  dialog { border:1px solid var(--line); border-radius:12px; padding:22px; max-width:360px; } dialog::backdrop { background:rgba(0,0,0,.35); }
+  .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const KEY = "corner-shop";
+const load = () => JSON.parse(localStorage.getItem(KEY) || "null") || { users: [{ name: "Sam", email: "sam@example.test", password: "letmein" }], session: null, items: [] };
+const save = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+let state = load(), error = "", pending = null;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const go = (hash) => { location.hash = hash; };
+function render() {
+  state = load();
+  const route = location.hash.replace(/^#/, "") || "/";
+  const app = document.getElementById("app");
+  if (!state.session && route !== "/login") return go("/login");
+  if (state.session && (route === "/login" || route === "/")) return go("/list");
+  if (route === "/login") {
+    app.innerHTML = `<header><b>Corner Shop</b></header><main><form class="card" id="login" novalidate>
+      <h1>Welcome back</h1><p class="sub">Sign in to see your shopping list.</p>
+      <label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username">
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password">
+      ${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
+      <div class="actions"><button class="primary" type="submit">Sign in</button></div></form></main>`;
+    document.getElementById("login").onsubmit = (e) => {
+      e.preventDefault();
+      const email = e.target.email.value.trim(), password = e.target.password.value;
+      const user = state.users.find((u) => u.email === email);
+      if (!email) error = "Email is required";
+      else if (!password) error = "Password is required";
+      else if (!user || user.password !== password) error = "That email and password don't match";
+      else { error = ""; state.session = user.email; save(state); return go("/list"); }
+      render();
+    };
+    return;
+  }
+  const me = state.users.find((u) => u.email === state.session);
+  const left = state.items.filter((i) => !i.done).length;
+  app.innerHTML = `<header><b>Corner Shop</b><span>Signed in as ${esc(me?.name ?? "?")}</span><button id="out">Sign out</button></header><main><div class="card">
+    <h1>Shopping list</h1><p class="sub">${state.items.length ? `${left} of ${state.items.length} left to buy` : "Nothing on the list yet"}</p>
+    <form id="add" class="row" novalidate><div><label for="item">Item</label><input id="item" name="item" type="text" placeholder="e.g. Oat milk"></div>
+      <div style="flex:0 0 150px"><label for="aisle">Aisle</label><select id="aisle" name="aisle"><option>Produce</option><option>Dairy</option><option>Bakery</option><option>Pantry</option></select></div>
+      <button class="primary" type="submit">Add item</button></form>
+    ${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
+    ${state.items.length ? `<ul aria-label="Shopping list">${state.items.map((i, n) => `<li class="${i.done ? "done" : ""}" data-testid="item-${esc(i.name.toLowerCase().replace(/\W+/g, "-"))}">
+      <input type="checkbox" aria-label="Bought ${esc(i.name)}" data-i="${n}" ${i.done ? "checked" : ""}>
+      <span class="name">${esc(i.name)}</span><small>${esc(i.aisle)}</small><button data-remove="${n}">Remove</button></li>`).join("")}</ul>` : `<div class="empty">Add the first thing you need.</div>`}
+    ${state.items.some((i) => i.done) ? `<div class="bar"><button class="link" id="clear">Clear bought items</button></div>` : ""}
+  </div></main>
+  <dialog id="confirm"><b>Remove ${esc(pending !== null ? state.items[pending]?.name : "")}?</b><p class="sub" style="margin:6px 0 0">It will be taken off the list.</p>
+    <div class="actions"><button id="no">Keep it</button><button class="primary" id="yes">Remove item</button></div></dialog>`;
+  document.getElementById("out").onclick = () => { state.session = null; save(state); go("/login"); };
+  document.getElementById("add").onsubmit = (e) => {
+    e.preventDefault();
+    const name = e.target.item.value.trim();
+    if (!name) error = "Enter an item name";
+    else if (state.items.some((i) => i.name.toLowerCase() === name.toLowerCase())) error = `${name} is already on the list`;
+    else { error = ""; state.items.push({ name, aisle: e.target.aisle.value, done: false }); save(state); }
+    render();
+    document.getElementById("item").focus();
+  };
+  app.querySelectorAll("[data-i]").forEach((c) => (c.onchange = () => { state.items[+c.dataset.i].done = c.checked; save(state); render(); }));
+  app.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = () => { pending = +b.dataset.remove; render(); document.getElementById("confirm").showModal(); }));
+  const clear = document.getElementById("clear"); if (clear) clear.onclick = () => { state.items = state.items.filter((i) => !i.done); save(state); render(); };
+  document.getElementById("no").onclick = () => { pending = null; render(); };
+  document.getElementById("yes").onclick = () => { state.items.splice(pending, 1); pending = null; save(state); render(); };
+}
+addEventListener("hashchange", () => { error = ""; render(); });
+render();
+</script>
+</body>
+</html>

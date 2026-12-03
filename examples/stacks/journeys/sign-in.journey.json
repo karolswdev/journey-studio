@@ -1,0 +1,11 @@
+{
+  "name": "Sign in",
+  "description": "The account the app made for this scenario signs in by hand.",
+  "setup": { "use": "shop", "preset": "signed-out" },
+  "start": "/",
+  "steps": [
+    { "action": "fill", "target": { "label": "Email" }, "value": "{{user.email}}" },
+    { "action": "fill", "target": { "label": "Password" }, "value": "{{user.password}}" },
+    { "action": "click", "target": { "role": "button", "name": "Sign in" }, "expect": [{ "type": "text", "text": "Signed in as {{shopper}}" }] }
+  ]
+}

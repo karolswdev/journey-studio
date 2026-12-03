@@ -1,0 +1,18 @@
+{
+  "name": "Sign in with email and password",
+  "setup": { "use": "shop", "preset": "signedOut" },
+  "start": "/#/login",
+  "steps": [
+    { "id": "bd6e23e8", "action": "fill", "target": { "label": "Email" }, "value": "{{user.email}}" },
+    { "id": "d464a25b", "action": "fill", "target": { "label": "Password" }, "value": "{{user.password}}" },
+    {
+      "id": "8642d21c",
+      "action": "click",
+      "target": { "role": "button", "name": "Sign in" },
+      "expect": [
+        { "id": "2205617f", "type": "text", "text": "Shopping list" },
+        { "id": "1b299cad", "type": "text", "text": "Signed in as {{user.name}}" }
+      ]
+    }
+  ]
+}

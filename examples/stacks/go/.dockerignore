@@ -1,0 +1,9 @@
+# Only the app's own source goes into the image.
+.journey-studio/
+journey.config.mjs
+Dockerfile
+.dockerignore
+bin/
+obj/
+__pycache__/
+node_modules/

@@ -1,0 +1,16 @@
+{
+  "name": "See the delivery offer",
+  "description": "A key the form never declared (flags.banner) reaches the app, with the country written into it.",
+  "setup": { "use": "shop", "preset": "weekly" },
+  "start": "/",
+  "steps": [
+    {
+      "action": "expect",
+      "expect": [
+        { "type": "text", "text": "Free delivery in SE this week" },
+        { "type": "text", "text": "Signed in as {{shopper}}" },
+        { "type": "text", "text": "{{items.0.name}}" }
+      ]
+    }
+  ]
+}

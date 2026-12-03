@@ -1,0 +1,24 @@
+{
+  "name": "Add an item to the list",
+  "setup": { "use": "shop", "preset": "weekly" },
+  "start": "/#/list",
+  "steps": [
+    { "id": "c929acb0", "action": "fill", "target": { "label": "Item" }, "value": "Eggs" },
+    { "id": "be428524", "action": "select", "target": { "label": "Aisle" }, "value": "Dairy" },
+    {
+      "id": "75fa10fd",
+      "action": "click",
+      "target": { "role": "button", "name": "Add item" },
+      "expect": [
+        { "id": "38fd8b89", "type": "visible", "target": { "testId": "item-eggs" } },
+        { "id": "c068376c", "type": "text", "text": "3 of 4 left to buy" }
+      ]
+    },
+    {
+      "id": "e7c79f6b",
+      "action": "check",
+      "target": { "role": "checkbox", "name": "Bought Eggs" },
+      "expect": [{ "id": "a0224e67", "type": "text", "text": "2 of 4 left to buy" }]
+    }
+  ]
+}

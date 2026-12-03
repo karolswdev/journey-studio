@@ -1,0 +1,17 @@
+{
+  "name": "Check out at home",
+  "description": "The checkout is prefilled with the shopper's own country, and the order ships there.",
+  "setup": { "use": "shop", "preset": "weekly" },
+  "start": "/checkout",
+  "steps": [
+    { "action": "expect", "expect": [{ "type": "value", "target": { "label": "Country" }, "value": "{{billing.prefill.country}}" }] },
+    {
+      "action": "click",
+      "target": { "role": "button", "name": "Place order" },
+      "expect": [
+        { "type": "text", "text": "Shipping to {{country}}" },
+        { "type": "text", "text": "3 items for {{shopper}}" }
+      ]
+    }
+  ]
+}

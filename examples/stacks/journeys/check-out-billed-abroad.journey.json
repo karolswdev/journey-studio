@@ -1,0 +1,10 @@
+{
+  "name": "Check out billed abroad",
+  "description": "A scenario that sets the billing country itself is not overruled by where the shopper lives.",
+  "setup": { "use": "shop", "preset": "billed-abroad" },
+  "start": "/checkout",
+  "steps": [
+    { "action": "expect", "expect": [{ "type": "value", "target": { "label": "Country" }, "value": "DE" }] },
+    { "action": "click", "target": { "role": "button", "name": "Place order" }, "expect": [{ "type": "text", "text": "Shipping to DE" }] }
+  ]
+}

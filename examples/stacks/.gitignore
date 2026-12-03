@@ -1,0 +1,4 @@
+.journey-studio/
+bin/
+obj/
+__pycache__/

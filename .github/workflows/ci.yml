@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck-and-build:
+    name: Typecheck & Build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run build
+
+  test:
+    name: Test Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JOURNEY_BROWSER_CHANNEL: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install ffmpeg for film tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright-core install --with-deps chromium
+      - name: Run unit and integration tests
+        run: |
+          TESTS=$(ls test/*.test.mjs | grep -v 'test/examples.test.mjs')
+          node --test $TESTS
+
+  examples:
+    name: Multi-Stack Examples (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JOURNEY_BROWSER_CHANNEL: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright-core install --with-deps chromium
+      - name: Run multi-stack contract tests
+        run: node --test test/examples.test.mjs

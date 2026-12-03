@@ -1,0 +1,90 @@
+{
+  "name": "journey-studio",
+  "version": "0.1.0",
+  "description": "Record, run and review end-to-end journeys on your live app. Journeys are plain files in your repo.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Karol (https://github.com/karolswdev)",
+  "homepage": "https://github.com/karolswdev/journey-studio#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/karolswdev/journey-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/karolswdev/journey-studio/issues"
+  },
+  "keywords": [
+    "e2e",
+    "testing",
+    "playwright",
+    "journey",
+    "qa",
+    "visual-testing",
+    "ios",
+    "xcuitest",
+    "end-to-end",
+    "recorder",
+    "design-review"
+  ],
+  "bin": {
+    "journey-studio": "bin/journey-studio.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./playwright": "./src/playwright.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "ios",
+    "dist",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "vite build --config ui/vite.config.mjs",
+    "dev:ui": "vite --config ui/vite.config.mjs",
+    "typecheck": "tsc -p ui/tsconfig.json --noEmit",
+    "test": "node --test \"test/*.test.mjs\"",
+    "demo": "node bin/journey-studio.mjs --cwd examples/demo",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.45",
+    "playwright": ">=1.45",
+    "playwright-core": ">=1.45"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    },
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.468.0",
+    "mermaid": "^11.17.2",
+    "playwright-core": "^1.65.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

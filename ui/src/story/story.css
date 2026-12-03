@@ -1,0 +1,385 @@
+/* Storyboard. Three colour roles carry meaning everywhere: aubergine = an action, green = something seen and
+   confirmed, amber = something a person said. Durations multiply by --t so playback speed scales motion.
+   The room is lit by the app itself: a soft copy of the current picture glows behind glass panels.
+   Everything that moves does so with transform, translate, scale or opacity, so motion never waits on layout. */
+.sb { --say: #b9770e; --say-bg: #f5a524; --t: calc(1.18 / var(--sb-speed, 1)); position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; isolation: isolate; }
+:root[data-theme="dark"] .sb { --say: #f5b84a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sb { --say: #f5b84a; } }
+.sb .editor-bar { position: relative; z-index: 6; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.sb .editor-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.glyph { flex: none; display: block; }
+.glyph .g-fill { fill: currentColor; fill-opacity: .16; stroke: none; }
+.glyph .g-fill.g-solid { fill-opacity: .85; }
+.glyph.is-act { color: var(--accent); } .glyph.is-see { color: var(--pass); } .glyph.is-say { color: var(--say); }
+
+/* ---- the room ---- */
+.sb-ambient { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--stage); pointer-events: none; }
+.sb-ambient img { position: absolute; left: 50%; top: 46%; width: 26%; translate: -50% -50%; scale: 5.2 4.4; filter: blur(30px) saturate(1.6); opacity: .34; animation: sb-glow-in 1.1s ease-out both; }
+.sb-ambient::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 40%, transparent 30%, color-mix(in srgb, var(--stage) 78%, transparent)); }
+:root[data-theme="dark"] .sb-ambient img { opacity: .1; filter: blur(30px) saturate(2); } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sb-ambient img { opacity: .1; filter: blur(30px) saturate(2); } }
+@keyframes sb-glow-in { from { opacity: 0; } }
+.sb-main { position: relative; flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px; }
+
+/* ---- the rail: one picture per step ---- */
+.sb-rail { position: relative; width: 264px; flex: none; overflow-y: auto; overscroll-behavior: contain; padding: 10px 10px 22px; border-radius: 18px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), var(--shadow), var(--edge); display: flex; flex-direction: column; gap: 4px; scrollbar-width: thin; }
+/* One highlight that glides to the selected step. */
+.sb-rail-on { position: absolute; left: 6px; right: 6px; top: 0; height: var(--h, 0px); translate: 0 var(--y, 0px); border-radius: 14px; background: color-mix(in srgb, var(--accent) 10%, var(--panel)); box-shadow: 0 0 0 1.5px var(--accent-line); pointer-events: none; opacity: var(--on, 0); z-index: 0; }
+.sb-rail-on.is-ready { transition: translate .42s var(--spring), height .3s var(--ease); }
+.sb-card, .sb-rail-end { position: relative; z-index: 1; }
+.sb-card + .sb-card::before { content: ""; position: absolute; left: 24px; top: -6px; height: 8px; border-left: 2px dotted var(--line-2); }
+.sb-card-body { position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px 8px 9px; border-radius: 14px; transition: background .14s; }
+.sb-card:not(.is-on) .sb-card-body:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.sb-card-body:active .sb-thumb { scale: .985; }
+.sb-card.is-skipped { opacity: .5; }
+.sb-thumb { position: relative; display: block; width: min(100%, calc(196px * var(--sb-ar))); aspect-ratio: var(--sb-ar); margin: 0 auto; border-radius: 9px; overflow: hidden; background: var(--panel-3); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 3px 10px -4px rgba(20, 22, 38, .22); transition: scale .2s var(--ease), box-shadow .2s; }
+.sb-thumb::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255, 255, 255, .2), transparent 36%); }
+.sb-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; transition: filter .3s, opacity .3s; }
+.sb-thumb-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); }
+.sb-thumb-ring { position: absolute; z-index: 1; border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 1px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent); min-width: 6px; min-height: 6px; }
+.sb-thumb-n { position: absolute; z-index: 1; left: 5px; top: 5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center; background: rgba(18, 20, 28, .7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 11px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.sb-thumb-say { position: absolute; z-index: 1; right: 5px; top: 5px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-flex; align-items: center; gap: 3px; background: var(--say-bg); color: #1b1d22; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.sb-thumb-busy { position: absolute; z-index: 1; inset: 0; display: grid; place-items: center; background: rgba(16, 18, 30, .3); color: #fff; overflow: hidden; }
+.sb-thumb-busy::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .34) 50%, transparent 70%); background-size: 240% 100%; animation: sweep 1.2s linear infinite; }
+.sb-card.is-failed .sb-thumb { box-shadow: 0 0 0 2px var(--fail); }
+.sb-card-line { display: flex; align-items: flex-start; gap: 7px; padding: 0 2px; line-height: 1.35; }
+.sb-card-text { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+.sb-card-check { display: flex; align-items: center; gap: 6px; padding: 0 2px 0 4px; font-size: 12px; color: var(--ink-2); }
+.sb-card-line > .glyph.is-see { animation: sb-stamp .5s var(--spring); }
+.sb-fail-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--fail); color: #fff; animation: sb-stamp .5s var(--spring); }
+.sb-crop { display: inline-block; flex: none; vertical-align: middle; border-radius: 6px; background-repeat: no-repeat; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 2px 6px rgba(0, 0, 0, .12); }
+
+/* ---- the stage ---- */
+.sb-stage { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.sb-fit { --sb-chrome-height: 38px; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; padding: 6px 10px 2px; }
+.sb-device { position: relative; width: min(100cqw, var(--sb-max-width, 100cqw), max(0px, calc((100cqh - var(--sb-chrome-height)) * var(--sb-ar)))); container-type: inline-size; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent), 0 2px 5px rgba(20, 22, 38, .08), 0 34px 80px -24px rgba(20, 22, 44, .5), 0 12px 30px -14px rgba(20, 22, 44, .3); transition: box-shadow .5s; }
+.sb-device.is-running { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); }
+.sb-device.is-failed { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fail) 80%, transparent), 0 0 0 6px color-mix(in srgb, var(--fail) 14%, transparent); animation: sb-jolt calc(.5s * var(--t)) cubic-bezier(.3, .6, .3, 1); }
+/* A failure lands like a knock: the whole device takes it and settles. */
+@keyframes sb-jolt { 0% { translate: 0 0; } 12% { translate: -9px 0; rotate: -.35deg; } 28% { translate: 7px 0; rotate: .28deg; } 46% { translate: -4px 0; rotate: -.14deg; } 66% { translate: 2px 0; } 100% { translate: 0 0; rotate: 0deg; } }
+/* What broke the check, struck where it is on the picture: a red ring that slams on, a shock ring leaving it, and a cross on its edge. */
+.sb-clash { position: absolute; z-index: 5; border-radius: 5px; pointer-events: none; animation: sb-clash calc(.55s * var(--t)) cubic-bezier(.2, 1.5, .4, 1) both; }
+.sb-clash::before { content: ""; position: absolute; inset: -6px; border-radius: 9px; border: 2.5px solid var(--fail); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 0 9999px rgba(40, 8, 12, .2); }
+.sb-clash::after { content: ""; position: absolute; inset: -6px; border-radius: 9px; border: 2px solid var(--fail); animation: sb-clash-ring calc(.9s * var(--t)) ease-out calc(.12s * var(--t)) both; }
+.sb-clash-x { position: absolute; left: -13px; top: 50%; translate: -100% -50%; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fail); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 3px 9px rgba(0, 0, 0, .3); animation: sb-clash-x calc(.5s * var(--t)) var(--spring) calc(.18s * var(--t)) both; }
+.sb-clash.is-edge .sb-clash-x { left: auto; right: -13px; translate: 100% -50%; }
+@keyframes sb-clash { 0% { transform: scale(2.1) rotate(-3deg); opacity: 0; } 55% { transform: scale(.96) rotate(.6deg); opacity: 1; } 75% { transform: scale(1.03); } }
+@keyframes sb-clash-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.35, 1.9); opacity: 0; } }
+@keyframes sb-clash-x { from { scale: 0; rotate: -120deg; } }
+/* The failure in words sits in the bar under the picture, never on it. */
+.dock-fail { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 10px; margin: 1px 0 3px; border-radius: 10px; background: var(--fail-soft); color: var(--fail); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail) 28%, transparent); animation: dock-fail calc(.45s * var(--t)) var(--spring) both; }
+.dock-fail > svg { flex: none; align-self: center; } .dock-fail > span { min-width: 0; flex: 1; display: grid; gap: 1px; } .dock-fail b { font-size: 13px; overflow-wrap: anywhere; } .dock-fail i { font-style: normal; font-size: 12px; color: var(--ink-2); } .dock-fail .link { flex: none; white-space: nowrap; }
+@keyframes dock-fail { from { opacity: 0; translate: 0 6px; scale: .98; } }
+/* Pictures being taken again after a change: the old one stays, drained, while a band of light passes down it like a scanner. */
+.sb-world.is-stale.is-retaking::after { background: color-mix(in srgb, var(--panel-2) 34%, transparent); backdrop-filter: grayscale(.9) contrast(.92); }
+.sb-scan { position: absolute; left: 0; right: 0; top: 0; height: 24%; z-index: 3; pointer-events: none; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 16%, transparent) 70%, color-mix(in srgb, var(--accent) 34%, transparent)); border-bottom: 2px solid color-mix(in srgb, var(--accent) 85%, #fff); animation: sb-retake-scan calc(1.9s * var(--t)) linear infinite; }
+/* How far the run has got, written on the line and travelling with it. */
+.sb-scan b { position: absolute; right: 14px; bottom: -1px; translate: 0 50%; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px 0 8px; border-radius: 11px; background: var(--accent); color: #fff; font: 650 11.5px var(--sans); white-space: nowrap; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 4px 12px rgba(0, 0, 0, .22); }
+.sb-scan b i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: sb-retake-dot 1s ease-in-out infinite; } .sb-scan b em { font: 600 11px var(--mono); font-style: normal; opacity: .85; }
+@keyframes sb-retake-dot { 50% { opacity: .3; scale: .7; } }
+@keyframes sb-retake-scan { from { transform: translateY(-100%); } to { transform: translateY(420%); } }
+@media (prefers-reduced-motion: reduce) { .sb-scan, .sb-device.is-failed, .sb-clash, .sb-clash::after { animation: none; } }
+.sb-device.is-held { box-shadow: 0 0 0 2px var(--pass), 0 2px 5px rgba(20, 22, 38, .08), 0 34px 80px -24px rgba(20, 22, 44, .5); }
+.sb-chrome { height: var(--sb-chrome-height); display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 14px 14px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 100%, transparent), var(--panel-2)); box-shadow: inset 0 -1px 0 var(--line), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.sb-dots { display: flex; gap: 7px; flex: 1 1 0; } .sb-dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .14); } .sb-dots i:nth-child(2) { background: #febc2e; } .sb-dots i:nth-child(3) { background: #28c840; }
+.sb-url { flex: 0 1 62%; min-width: 0; height: 25px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); font: 12px var(--mono); color: var(--ink-2); transition: background .25s, box-shadow .25s, color .25s; }
+.sb-url > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-chrome.is-typing .sb-url { background: var(--panel); box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink); justify-content: flex-start; }
+.sb-chrome.is-held .sb-url { background: var(--pass-soft); color: var(--pass); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--pass) 55%, transparent); animation: sb-pop calc(.45s * var(--t)) var(--spring); }
+.sb-vp { flex: 1 1 0; text-align: right; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-device.is-mobile .sb-dots { display: none; }
+.sb-device.is-mobile .sb-url { flex: 1; justify-content: flex-start; }
+.sb-device.is-mobile .sb-vp { flex: 0 1 42%; }
+@container (max-width: 300px) {
+  .sb-chrome { gap: 6px; padding: 0 8px; }
+  .sb-dots { display: none; }
+  .sb-url { flex: 1; justify-content: flex-start; padding: 0 8px; }
+  .sb-vp { flex: 0 1 42%; }
+}
+.sb-caret { flex: none; width: 1.5px; height: 1.1em; background: currentColor; animation: sb-blink .9s steps(1) infinite; }
+.sb-screen { position: relative; width: 100%; aspect-ratio: var(--sb-ar); view-transition-name: journey-shot; }
+.sb-screen.is-measuring .sb-world { visibility: hidden; }
+.sb-screen.is-commenting { cursor: crosshair; }
+.sb-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 0 0 14px 14px; background: var(--panel-3); container-type: size; }
+/* The camera. It glides by default, lands on small targets with a bounce, sweeps between targets on one screen,
+   and takes a hit when something is pressed. The picture is moved, never resized past its own edge. */
+.sb-world { position: absolute; inset: 0; transform-origin: 0 0; transition: transform calc(.78s * var(--t)) cubic-bezier(.45, .05, .2, 1); will-change: transform; }
+.sb-world.cam-spring { transition: transform calc(.9s * var(--t)) cubic-bezier(.22, 1.42, .38, 1); }
+.sb-world.cam-pan { transition: transform calc(.66s * var(--t)) cubic-bezier(.68, 0, .2, 1); }
+.sb-world.cam-kick { transition: transform calc(.1s * var(--t)) cubic-bezier(.2, .7, .3, 1); }
+.sb-world.cam-release { transition: transform calc(.62s * var(--t)) var(--spring); }
+.sb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; animation: sb-img-in .24s ease-out; }
+@keyframes sb-img-in { from { opacity: 0; } }
+.sb-ghost, .sb-img.is-first { animation: none; }
+/* The page being scrolled to another picture of the same moment (see Scroller). */
+.sb-scroll { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--panel-3); }
+.sb-scroll-track { position: absolute; inset: 0; will-change: transform; } .sb-scroll .sb-img { animation: none; }
+.sb-scroll-bar { position: absolute; z-index: 2; right: 5px; top: 8%; bottom: 8%; width: 5px; border-radius: 3px; background: rgba(20, 22, 30, .14); animation: sb-scroll-bar linear both; }
+.sb-scroll-bar i { position: absolute; left: 0; right: 0; top: 12%; height: 26%; border-radius: 3px; background: rgba(20, 22, 30, .55); box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); animation: sb-scroll-thumb cubic-bezier(.65, 0, .35, 1) both; }
+.sb-scroll-bar.is-up i { animation-direction: reverse; }
+@keyframes sb-scroll-bar { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sb-scroll-thumb { from { top: 12%; } to { top: 60%; } }
+.sb-after { opacity: 0; }
+.sb-after.is-in.is-fade { opacity: 1; transition: opacity calc(.42s * var(--t)) ease-out; }
+.sb-after.is-in.is-slide { opacity: 1; animation: sb-slide calc(.56s * var(--t)) cubic-bezier(.16, 1, .3, 1); }
+.sb-nopic { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--panel-2); color: var(--ink-2); text-align: center; } .sb-nopic.is-in { display: flex; animation: sb-img-in .3s; } .sb-nopic b { color: var(--ink); font-size: 15px; } .sb-nopic .btn { margin-top: 8px; }
+
+/* The thing being acted on: lit, with the rest of the screen stepping back. */
+.sb-spot { position: absolute; border-radius: 7px; outline: 2.5px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 9999px rgba(12, 14, 28, .36), 0 0 0 7px color-mix(in srgb, var(--accent) 30%, transparent); animation: sb-spot calc(.5s * var(--t)) var(--ease); pointer-events: none; }
+.sb-spot { transition: scale calc(.5s * var(--t)) var(--spring); } .sb-spot.is-down { scale: .965; transition: scale calc(.08s * var(--t)) ease-out; }
+.sb-spot.is-halo { animation: sb-halo calc(.8s * var(--t)) ease-in-out infinite alternate; }
+/* The press lands on the control itself: a flash of light across it. */
+.sb-press { position: absolute; inset: -3px; border-radius: inherit; background: #fff; animation: sb-flash calc(.34s * var(--t)) ease-out both; }
+@keyframes sb-flash { from { opacity: .55; } to { opacity: 0; } }
+
+/* The pointer travels on a slight arc: its two axes ease differently. */
+.sb-cursor { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; translate: calc(var(--cx) * 100cqw) 0; transition: translate calc(.72s * var(--t)) cubic-bezier(.5, .05, .2, 1), opacity .5s; }
+.sb-cursor > span { display: block; margin: -3px 0 0 -5px; translate: 0 calc(var(--cy) * 100cqh); transition: translate calc(.72s * var(--t)) cubic-bezier(.35, .3, .1, 1); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .35)); }
+.sb-cursor.is-idle { opacity: 0; transition-delay: 0s, .9s; }
+.sb-pointer { display: block; transform-origin: 5px 3px; transition: transform calc(.55s * var(--t)) var(--spring); } .sb-pointer.is-down { transform: scale(.72) rotate(-4deg); transition: transform calc(.08s * var(--t)) ease-out; }
+.sb-ripple { position: absolute; z-index: 4; pointer-events: none; }
+.sb-ripple i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 45%, transparent); animation: sb-ripple calc(.6s * var(--t)) ease-out forwards; }
+.sb-ripple i + i { background: none; border: 2px solid var(--accent); animation-duration: calc(.85s * var(--t)); }
+.sb-ripple i + i + i { border-width: 1.5px; border-color: #fff; animation-duration: calc(1.1s * var(--t)); animation-delay: calc(.08s * var(--t)); opacity: 0; }
+
+.sb-typed { position: absolute; z-index: 4; margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 11px; border-radius: 12px; background: rgba(18, 20, 28, .86); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; box-shadow: 0 12px 34px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .14); animation: sb-pop calc(.3s * var(--t)) var(--spring); transform-origin: 20px 0; pointer-events: none; }
+.sb-typed::before { content: ""; position: absolute; left: 20px; top: -5px; width: 10px; height: 10px; background: rgba(18, 20, 28, .86); transform: rotate(45deg); border-radius: 2px; }
+.sb-typed.is-above { margin-top: -10px; transform: translateY(-100%); animation: none; } .sb-typed.is-above::before { top: auto; bottom: -5px; }
+.sb-ch { display: inline-block; font-style: normal; white-space: pre; animation: sb-ch calc(.22s * var(--t)) var(--spring); } @keyframes sb-ch { from { opacity: 0; translate: 0 5px; scale: .6; } }
+.sb-typed .glyph { color: #dcb8ff; } .sb-typed .var { background: rgba(200, 150, 255, .28); color: #f1e2ff; }
+.sb-keycap { position: absolute; left: 50%; bottom: 9%; z-index: 6; translate: -50% 0; animation: sb-rise calc(.3s * var(--t)) var(--spring); pointer-events: none; }
+.sb-keycap kbd { display: block; padding: 12px 22px; border-radius: 13px; background: linear-gradient(180deg, #fff, #f1f2f6); color: #14161d; font: 700 20px var(--sans); border: 1px solid #c9ccd6; box-shadow: 0 6px 0 #b6bac6, 0 18px 38px rgba(0, 0, 0, .38); transition: transform calc(.5s * var(--t)) var(--spring), box-shadow calc(.3s * var(--t)); }
+.sb-keycap.is-down kbd { transform: translateY(5px) scale(.97); box-shadow: 0 1px 0 #b6bac6, 0 6px 14px rgba(0, 0, 0, .3); transition-duration: calc(.07s * var(--t)); }
+
+/* A check that held: brackets snap onto what was seen, and it gets its label. */
+/* What a check saw. The ring stands off the thing by --off (set per mark, so neighbours never touch), with a pale
+   line outside it so it reads on any page. Nothing is laid over the thing itself. */
+.sb-seen { position: absolute; z-index: 3; border-radius: 5px; animation: sb-seen calc(.5s * var(--t)) var(--spring); pointer-events: none; }
+.sb-seen::before { content: ""; position: absolute; inset: calc(-1 * (var(--off, 3px) + 2px)); border-radius: calc(5px + max(0px, var(--off, 3px))); border: 2px solid var(--pass); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .82); pointer-events: none; }
+/* A phrase or a row needs no label: a tick lands on its edge while it is being shown. */
+.sb-seen-tick { position: absolute; z-index: 1; left: calc(-1 * (var(--off, 3px) + 7px)); top: 50%; translate: -100% -50%; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--pass); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 3px 8px rgba(0, 0, 0, .28); animation: seen-tick calc(.45s * var(--t)) var(--spring) both; }
+/* Hard against the left edge of the picture there is no room outside, so it goes to the other side. */
+.sb-seen.is-edge .sb-seen-tick { left: auto; right: calc(-1 * (var(--off, 3px) + 7px)); translate: 100% -50%; }
+@keyframes seen-tick { from { scale: 0; rotate: -90deg; } }
+/* Rows of a list are shown one after another: each is washed across from the left as its tick lands. */
+.sb-seen.is-row.is-speaking { background: linear-gradient(90deg, color-mix(in srgb, var(--pass) 26%, transparent), color-mix(in srgb, var(--pass) 6%, transparent)) no-repeat 0 0 / 100% 100%; animation: sb-seen calc(.5s * var(--t)) var(--spring), seen-wash calc(.6s * var(--t)) ease-out both; }
+@keyframes seen-wash { from { background-size: 0% 100%; } }
+.sb-seen-tag { position: absolute; left: -6px; bottom: calc(100% + 9px); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 6px; border-radius: 12px; background: var(--pass); color: #fff; font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .25); }
+:root[data-theme="dark"] .sb-seen-tag { color: #06210f; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sb-seen-tag { color: #06210f; } }
+.sb-seen-tag > span { max-width: 420px; overflow: hidden; transition: max-width .35s ease, margin .35s ease; }
+/* A label is only there while its check is being shown: as it lands, or when it is pointed at. The bar below keeps the words. */
+.sb-seen-tag { animation: seen-tag calc(.3s * var(--t)) ease-out both; }
+@keyframes seen-tag { from { opacity: 0; scale: .9; } }
+.sb-seen.is-below .sb-seen-tag { bottom: auto; top: calc(100% + 9px); } .sb-seen.is-end .sb-seen-tag { left: auto; right: -6px; }
+.sb-seen.is-right .sb-seen-tag, .sb-seen.is-left .sb-seen-tag { bottom: auto; top: 50%; translate: 0 -50%; } .sb-seen.is-right .sb-seen-tag { left: calc(100% + 12px); } .sb-seen.is-left .sb-seen-tag { left: auto; right: calc(100% + 12px); }
+
+/* Pointing at a check shows it again, in full: the camera goes to it, the rest steps back, the bracket snaps on and the label opens. */
+.sb-world.is-settled .sb-seen { pointer-events: auto; cursor: help; }
+.sb-seen.is-focus { z-index: 6; box-shadow: 0 0 0 9999px rgba(12, 14, 28, .42); animation: sb-seen-focus .7s var(--spring); }
+.sb-seen.is-focus::after { content: ""; position: absolute; inset: calc(-1 * (var(--off, 3px) + 2px)); border-radius: 9px; border: 2px solid var(--pass); animation: sb-seen-ring 1.1s ease-out both; pointer-events: none; }
+@keyframes sb-seen-focus { from { transform: scale(1.5); opacity: 0; } 60% { opacity: 1; } }
+@keyframes sb-seen-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.5, 2.2); opacity: 0; } }
+.sb-chrome.is-focus .sb-url { box-shadow: 0 0 0 2px var(--pass); background: var(--pass-soft); color: var(--pass); }
+/* The part of the address a check is about: bold, and moved in one of four ways each time it is pointed at. */
+.sb-url > span { overflow: visible; } .sb-url { overflow: hidden; }
+.url-hit { display: inline-block; font-weight: 800; color: var(--pass); transform-origin: 50% 60%; }
+.url-hit.fx-0, .proof-chip.is-focus.fx-0 .chip-t { animation: fx-bump calc(.6s * var(--t)) var(--spring); }
+.url-hit.fx-1, .proof-chip.is-focus.fx-1 .chip-t { animation: fx-wobble calc(.7s * var(--t)) ease-in-out; }
+.url-hit.fx-2, .proof-chip.is-focus.fx-2 .chip-t { animation: fx-hop calc(.65s * var(--t)) cubic-bezier(.3, .7, .4, 1); }
+.url-hit.fx-3, .proof-chip.is-focus.fx-3 .chip-t { animation: fx-pulse calc(.8s * var(--t)) ease-in-out; }
+.proof-chip.is-focus .chip-t { display: inline-block; overflow: visible; }
+@keyframes fx-bump { 0% { scale: 1; } 35% { scale: 1.38; } 100% { scale: 1; } }
+@keyframes fx-wobble { 0%, 100% { rotate: 0deg; scale: 1; } 20% { rotate: -7deg; scale: 1.2; } 45% { rotate: 6deg; scale: 1.2; } 70% { rotate: -3deg; scale: 1.1; } }
+@keyframes fx-hop { 0%, 100% { translate: 0 0; } 30% { translate: 0 -7px; scale: 1.15; } 55% { translate: 0 0; } 72% { translate: 0 -3px; } }
+@keyframes fx-pulse { 0%, 100% { scale: 1; } 22% { scale: 1.26; } 44% { scale: 1; } 66% { scale: 1.16; } }
+/* The same four on the bracket around what a check saw on the picture. */
+.sb-seen.is-focus.fx-1 { animation: seen-wobble calc(.75s * var(--t)) ease-in-out; } .sb-seen.is-focus.fx-2 { animation: seen-hop calc(.7s * var(--t)) cubic-bezier(.3, .7, .4, 1); } .sb-seen.is-focus.fx-3 { animation: seen-pulse calc(.85s * var(--t)) ease-in-out; }
+@keyframes seen-wobble { 0% { transform: scale(1.3) rotate(0); opacity: 0; } 25% { transform: scale(1.12) rotate(-2.5deg); opacity: 1; } 50% { transform: scale(1.1) rotate(2deg); } 75% { transform: scale(1.04) rotate(-1deg); } }
+@keyframes seen-hop { 0% { transform: translateY(0) scale(1.2); opacity: 0; } 30% { transform: translateY(-12px) scale(1.06); opacity: 1; } 55% { transform: translateY(0); } 74% { transform: translateY(-4px); } }
+@keyframes seen-pulse { 0% { transform: scale(1.4); opacity: 0; } 22% { transform: scale(1.12); opacity: 1; } 44% { transform: scale(1); } 66% { transform: scale(1.07); } }
+.sb-peek { animation: sb-img-in .22s ease-out; }
+.proof-chip.is-focus { box-shadow: inset 0 0 0 1.5px var(--pass); translate: 0 -1px; } .proof-chip.is-held { cursor: help; }
+/* What people said, pinned where they said it. */
+.sb-pin { position: absolute; z-index: 4; width: 28px; height: 28px; margin: -28px 0 0 -14px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: linear-gradient(135deg, #ffc04d, var(--say-bg)); border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .35); display: grid; place-items: center; animation: sb-drop .5s var(--spring); transition: scale .2s var(--spring); }
+.sb-pin span { rotate: 45deg; font-size: 11.5px; font-weight: 750; color: #1b1d22; }
+.sb-pin:hover, .sb-pin.is-on { scale: 1.16; } .sb-pin.is-draft { background: var(--accent); pointer-events: none; } .sb-pin.is-draft span { color: #fff; font-size: 15px; }
+.sb-pop { position: absolute; z-index: 8; width: 300px; margin: 8px 0 0 -18px; padding: 12px; border-radius: 14px; background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid color-mix(in srgb, var(--line-2) 60%, transparent); box-shadow: var(--shadow-lg), var(--edge); display: flex; flex-direction: column; gap: 8px; cursor: default; animation: sb-menu .26s var(--spring); transform-origin: 18px 0; }
+.sb-pop.is-end { translate: calc(-100% + 36px) 0; transform-origin: calc(100% - 18px) 0; } .sb-pop.is-above { margin-top: -40px; translate: 0 -100%; transform-origin: 18px 100%; } .sb-pop.is-end.is-above { translate: calc(-100% + 36px) -100%; transform-origin: calc(100% - 18px) 100%; }
+@keyframes sb-menu { from { opacity: 0; transform: scale(.9); } }
+.sb-pop-meta { font-size: 12px; color: var(--ink-2); } .sb-pop-meta b { color: var(--ink); } .sb-pop-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sb-hint { position: absolute; left: 50%; top: 14px; z-index: 7; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 16px; background: rgba(18, 20, 28, .84); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: #fff; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); pointer-events: none; animation: sb-rise .3s var(--spring); }
+.sb-error { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 6; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--fail-soft) 88%, transparent); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: var(--fail); border: 1px solid color-mix(in srgb, var(--fail) 40%, transparent); box-shadow: var(--shadow-lg); animation: sb-rise .4s var(--spring); }
+.sb-error b { font-size: 14px; } .sb-error span { color: var(--ink-2); }
+
+/* ---- the player: the journey's shape as a string of beads, then transport, the step in words with its proof, and actions ---- */
+.dock { position: relative; z-index: 5; flex: none; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), var(--shadow), var(--edge); container-type: inline-size; }
+.dock-track { display: flex; align-items: center; padding: 10px 16px 2px; }
+.bead-slot { display: flex; align-items: center; flex: 1 1 0; min-width: 0; } .bead-slot:first-child { flex: none; }
+/* The line between two beads fills once the journey has passed it. */
+.bead-link { position: relative; flex: 1; height: 2px; margin: 0 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 11%, transparent); overflow: hidden; }
+.bead-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--accent-3))); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease); }
+.bead-slot.is-done .bead-link::after, .bead-slot.is-on .bead-link::after { transform: none; }
+.dock-track.is-playing .bead-slot.is-on .bead-link::after { transition-duration: calc(.9s * var(--t)); }
+.bead { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); background: color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 13%, transparent); transition: scale .45s var(--spring), background .25s, color .25s, box-shadow .25s; }
+.bead:hover { scale: 1.12; color: var(--ink); } .bead:active { scale: .94; transition-duration: .06s; }
+.bead-slot.is-done .bead { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent-line); }
+.bead-slot.is-on .bead { scale: 1.12; color: var(--accent-ink); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 60%, var(--accent-3))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
+.bead.is-failed { color: #fff !important; background: var(--fail) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--fail) 22%, transparent) !important; }
+.bead.is-stale { opacity: .55; }
+/* A lit pip: this step is proven by a check. */
+.bead-proof { position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--pass); box-shadow: 0 0 0 1.5px var(--panel); animation: sb-stamp .5s var(--spring); }
+.dock-track.is-dense { padding-inline: 16px; } .dock-track.is-dense .bead { width: 18px; height: 18px; } .dock-track.is-dense .bead-link { margin: 0 2px; } .dock-track.is-dense .bead-proof { width: 8px; height: 8px; }
+/* Hovering a bead shows its screen and what the step does. */
+.bead-tip { position: absolute; left: 50%; bottom: calc(100% + 12px); z-index: 9; width: 200px; padding: 6px 6px 9px; border-radius: 14px; display: grid; gap: 2px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--ink); background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line-2) 60%, transparent), var(--shadow-lg), var(--edge); pointer-events: none; opacity: 0; translate: -50% 6px; scale: .94; transform-origin: 50% 100%; transition: opacity .14s, translate .3s var(--spring), scale .3s var(--spring); }
+.bead-slot:first-child .bead-tip { left: -8px; translate: 0 6px; transform-origin: 20px 100%; } .bead-slot:last-child:not(:first-child) .bead-tip { left: auto; right: -8px; translate: 0 6px; transform-origin: calc(100% - 20px) 100%; }
+.bead:hover .bead-tip, .bead:focus-visible .bead-tip { opacity: 1; scale: 1; translate: -50% 0; transition-delay: .12s; } .bead-slot:first-child .bead:hover .bead-tip, .bead-slot:first-child .bead:focus-visible .bead-tip, .bead-slot:last-child:not(:first-child) .bead:hover .bead-tip, .bead-slot:last-child:not(:first-child) .bead:focus-visible .bead-tip { translate: 0 0; }
+.bead-tip img { display: block; justify-self: center; max-width: 100%; max-height: 150px; border-radius: 9px; margin-bottom: 5px; background: var(--panel-3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+.bead-tip > b { padding: 0 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); } .bead-tip > span { padding: 0 5px; font-weight: 500; overflow-wrap: anywhere; }
+
+.dock-main { display: flex; align-items: center; gap: 14px; padding: 6px 12px 10px 10px; min-height: 58px; }
+.dock-transport { flex: none; display: flex; align-items: center; gap: 4px; }
+.sb-play { width: 36px; height: 36px; margin: 0 3px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-ink); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 58%, var(--accent-3))); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 2px 4px rgba(0, 0, 0, .12); transition: transform .4s var(--spring), box-shadow .25s; }
+.sb-play:hover { transform: scale(1.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), inset 0 -2px 6px rgba(0, 0, 0, .12), 0 2px 4px rgba(0, 0, 0, .12); } .sb-play:active { transform: scale(.93); transition-duration: .06s; }
+.sb-play svg { animation: sb-stamp .34s var(--spring); } .sb-play svg:not(.lucide-pause) { translate: 1.5px 0; }
+.dock-transport .iconbtn { width: 28px; height: 28px; border-radius: 50%; }
+.sb-speed { min-width: 34px; height: 22px; margin-left: 2px; border-radius: 11px; font-weight: 650; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: center; background: color-mix(in srgb, var(--ink) 6%, transparent); transition: background .12s, color .12s, scale .3s var(--spring); } .sb-speed:hover { background: color-mix(in srgb, var(--ink) 11%, transparent); color: var(--ink); } .sb-speed:active { scale: .92; }
+.dock-caption { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding-left: 14px; border-left: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+.dock-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dock-n { flex: none; height: 18px; padding: 0 7px; border-radius: 9px; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 650; color: var(--accent); background: var(--accent-soft); font-variant-numeric: tabular-nums; white-space: nowrap; } .dock-n i { font-style: normal; font-weight: 550; opacity: .7; white-space: pre; }
+.dock-sentence { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 0; font-size: 14.5px; font-weight: 560; letter-spacing: -.012em; line-height: 1.25; animation: caption-in .34s var(--ease); } @keyframes caption-in { from { opacity: 0; translate: 0 6px; } }
+.dock-sentence b { font-weight: 720; }
+.dock-proof { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-height: 22px; min-width: 0; }
+.chip-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .proof-chip > .glyph, .proof-chip > .sb-crop { flex: none; }
+.proof-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px 0 6px; border-radius: 11px; font-size: 12px; font-weight: 540; white-space: nowrap; min-width: 0; max-width: 100%; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); transition: background .2s, color .2s, box-shadow .2s, transform .25s var(--ease); }
+.proof-chip.is-held { color: var(--pass); background: var(--pass-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pass) 30%, transparent); animation: chip-held .5s var(--spring); } @keyframes chip-held { from { scale: .9; } } .proof-chip.is-held > .glyph { animation: sb-stamp .5s var(--spring); }
+.proof-chip.is-failed { color: var(--fail); background: var(--fail-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail) 35%, transparent); font-weight: 650; }
+.proof-chip.is-empty { color: var(--ink-2); background: none; box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent); outline-offset: -1.5px; } button.proof-chip.is-empty:not(:disabled):hover { color: var(--pass); outline-color: var(--pass); background: var(--pass-soft); transform: translateY(-1px); }
+.proof-chip.is-add { padding: 0 9px 0 6px; gap: 3px; color: var(--ink-3); background: none; box-shadow: none; } .proof-chip.is-add:hover { color: var(--pass); background: var(--pass-soft); }
+.proof-chip.is-warn { color: var(--warn); background: var(--warn-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 30%, transparent); } .proof-chip.is-warn:hover { transform: translateY(-1px); }
+.proof-chip.is-setup { background: none; box-shadow: none; padding-left: 0; } .proof-chip.is-setup:hover { color: var(--accent); }
+.dock-hint { font-size: 12px; color: var(--ink-3); }
+.dock-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.dock-toggle { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px; border-radius: 14px; font-size: 12px; font-weight: 600; color: var(--ink-3); background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background .2s, color .2s, box-shadow .2s, scale .3s var(--spring); white-space: nowrap; } .dock-toggle:hover { color: var(--ink); } .dock-toggle:active { scale: .95; }
+.dock-toggle.is-on { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); } .dock-toggle.is-on svg { fill: currentColor; }
+.dock-say { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-radius: 14px; font-size: 12px; font-weight: 620; white-space: nowrap; color: var(--say); background: color-mix(in srgb, var(--say-bg) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--say-bg) 45%, transparent); transition: background .2s, box-shadow .2s, transform .3s var(--spring); } .dock-say:hover { background: color-mix(in srgb, var(--say-bg) 26%, transparent); transform: translateY(-1px); } .dock-say:active { transform: scale(.96); }
+.dock-say.is-on { color: #1b1d22; background: var(--say-bg); box-shadow: none; } .dock-say .kbd { background: color-mix(in srgb, var(--say-bg) 22%, transparent); border-color: transparent; color: inherit; }
+.sb-now-check { transition: color .2s; }
+/* "Click here": the picture answers when a chip asks for a check. */
+.sb-nudge { position: absolute; inset: 0; z-index: 6; border-radius: 0 0 14px 14px; pointer-events: none; box-shadow: inset 0 0 0 3px var(--pass), inset 0 0 60px color-mix(in srgb, var(--pass) 45%, transparent); animation: nudge 1.3s ease-out both; } @keyframes nudge { 0% { opacity: 0; } 18%, 45% { opacity: 1; } 100% { opacity: 0; } }
+@container (max-width: 880px) { .dock-toggle span, .dock-say .kbd, .dock-line > .sb-crop { display: none; } .dock-toggle { padding: 0 10px; } .dock-main { gap: 12px; } }
+@container (max-width: 640px) { .dock-track { overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; } .dock-track .bead-slot { min-width: 30px; } .dock-main { flex-wrap: wrap; } .dock-caption { order: -1; flex: 1 1 100%; border-left: 0; padding-left: 4px; } .dock-sentence { white-space: normal; font-size: 16px; } .dock-transport { flex: 1; } .dock-say span { display: none; } .dock-say { padding: 0 11px; } .bead-tip { display: none; } }
+
+/* ---- changing the journey from the storyboard ---- */
+.sb-card.is-stale .sb-thumb img { filter: grayscale(.85); opacity: .5; }
+.sb-world.is-stale::after { content: ""; position: absolute; inset: 0; z-index: 2; background: color-mix(in srgb, var(--panel-2) 62%, transparent); backdrop-filter: grayscale(1); pointer-events: none; animation: sb-img-in .3s; }
+.sb-grip { position: absolute; z-index: 2; left: 4px; bottom: 4px; width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; background: rgba(18, 20, 28, .7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; cursor: grab; opacity: 0; transition: opacity .14s; touch-action: none; }
+.sb-card:hover .sb-grip, .sb-rail.is-dragging .sb-card.is-moving .sb-grip { opacity: 1; }
+.sb-more-wrap { flex: none; margin: -5px -4px -5px 0; } .sb-more { width: 24px; height: 24px; opacity: 0; } .sb-card:hover .sb-more, .sb-card.is-on .sb-more, .sb-more.is-active { opacity: 1; }
+.sb-card.is-moving { opacity: .45; scale: .97; transition: scale .2s var(--ease), opacity .2s; }
+.sb-card.drop-before::after, .sb-card.drop-after::after { content: ""; position: absolute; left: 8px; right: 8px; height: 3px; border-radius: 2px; background: var(--accent); box-shadow: none; }
+.sb-card.drop-before::after { top: -4px; } .sb-card.drop-after::after { bottom: -4px; }
+.sb-rail-end { position: relative; margin-top: 8px; padding: 0 2px; } .sb-rail-end button { width: 100%; height: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 1px dashed var(--line-2); font-weight: 600; color: var(--ink-2); transition: background .14s, color .14s, border-color .14s, transform .2s var(--ease); } .sb-rail-end button:hover:not(:disabled) { background: color-mix(in srgb, var(--rec) 7%, var(--panel)); color: var(--ink); border-style: solid; border-color: color-mix(in srgb, var(--rec) 40%, var(--line-2)); transform: translateY(-1px); }
+.sb-rail-end p { margin-top: 8px; font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.4; text-wrap: balance; }
+
+/* Pointing at the picture: one outline that glides from thing to thing. */
+.sb-screen.is-pointing { cursor: pointer; }
+.sb-point { position: absolute; z-index: 3; border-radius: 6px; outline: 2px solid var(--accent); outline-offset: 2px; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: none; pointer-events: none; transition: left .13s var(--ease), top .13s var(--ease), width .13s var(--ease), height .13s var(--ease), outline-color .13s, background .13s, box-shadow .13s; animation: sb-img-in .12s; }
+.sb-point.is-see { outline-color: var(--pass); background: color-mix(in srgb, var(--pass) 12%, transparent); box-shadow: none; }
+.sb-point.is-picked { outline-width: 3px; box-shadow: 0 0 0 9999px rgba(12, 14, 28, .26); transition: none; }
+.sb-point-tag { position: absolute; left: -4px; bottom: calc(100% + 7px); max-width: 320px; height: 22px; padding: 0 8px; border-radius: 7px; display: inline-flex; align-items: center; background: var(--accent); color: #fff; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 10px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .2); }
+.sb-point.is-see .sb-point-tag { background: var(--pass); } .sb-point-tag.is-below { bottom: auto; top: calc(100% + 7px); } .sb-point-tag.is-end { left: auto; right: -4px; } .sb-point-tag.is-right, .sb-point-tag.is-left { bottom: auto; top: 50%; translate: 0 -50%; } .sb-point-tag.is-right { left: calc(100% + 10px); } .sb-point-tag.is-left { left: auto; right: calc(100% + 10px); } .sb-point-tag b { margin-right: 3px; }
+:root[data-theme="dark"] .sb-point-tag { color: #1d0a29; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sb-point-tag { color: #1d0a29; } }
+/* The menu in three parts: do, check, the rest. A thing to check is one line with its two states side by side:
+   the one the picture shows is marked, the other is there for saying what the page should do instead. */
+.sb-menu-sec { display: flex; align-items: baseline; gap: 8px; margin: 6px 8px 2px; font: 600 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sb-menu-sec i { font: 400 11px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink-3); opacity: .85; }
+.sb-menu-rule { border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent); margin: 6px 0 4px; }
+.sb-fact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 34px; padding: 2px 4px 2px 8px; animation: sb-item .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 22ms + 40ms); }
+.sb-fact-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-fact-states { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sb-fact-states button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: background .08s, color .08s; }
+.sb-fact-states button.is-now { background: var(--panel); color: var(--pass); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.sb-fact-states button:hover, .sb-fact-states button:focus-visible { outline: 0; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--ink); }
+.sb-fact-states button.is-now:hover, .sb-fact-states button.is-now:focus-visible { color: var(--pass); }
+.sb-pop.is-menu { width: 336px; padding: 6px; gap: 2px; }
+.sb-menu-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px; font-size: 12px; color: var(--ink-2); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); margin-bottom: 4px; min-width: 0; } .sb-menu-head > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sb-menu-head b { color: var(--ink); } .sb-ref { margin-right: 6px; font-size: 11px; color: var(--accent); background: var(--accent-soft); }
+.sb-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 5px 8px; border-radius: 9px; line-height: 1.3; transition: background .08s; animation: sb-item .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 22ms + 40ms); } .sb-menu-item:hover, .sb-menu-item:focus-visible { background: color-mix(in srgb, var(--accent) 11%, transparent); outline: 0; } .sb-menu-item span { min-width: 0; overflow-wrap: anywhere; }
+@keyframes sb-item { from { opacity: 0; translate: 0 5px; } }
+.sb-menu-type { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; padding: 4px 8px 8px; } .sb-menu-vars { grid-column: 2; display: flex; flex-wrap: wrap; gap: 5px; } .sb-menu-vars .var { cursor: pointer; padding: 2px 8px; transition: transform .16s var(--ease), filter .12s; } .sb-menu-vars .var:hover { filter: brightness(.95); transform: translateY(-1px); }
+.sb-inline { display: inline-block; width: 14ch; field-sizing: content; min-width: 6ch; max-width: 46ch; height: 28px; padding: 0 7px; font-weight: 650; font-size: inherit; letter-spacing: inherit; border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); vertical-align: baseline; }
+/* Stated again with the field's own class: the general rule for fields makes them as wide as their row, which pushed the rest of the sentence out of sight. */
+.input.sb-inline { width: 14ch; } .input.sb-inline.is-mono { width: 26ch; } .input.sb-inline.is-key { width: 8ch; } .input.sb-inline.is-wide { width: 44ch; }
+@supports (field-sizing: content) { .input.sb-inline:not(.is-wide) { width: auto; } }
+.sb-inline:hover:not(:focus):not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); } .sb-inline:focus { background: var(--panel); } .sb-inline.is-mono { font: 600 14px var(--mono); width: 26ch; } .sb-inline.is-key { width: 8ch; text-align: center; } .sb-inline.is-wide { width: 44ch; }
+.sb-x { flex: none; width: 0; height: 16px; margin-left: -6px; overflow: hidden; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); opacity: 0; transition: opacity .12s, width .2s var(--ease), margin .2s var(--ease); } .sb-now-check:hover .sb-x, .sb-x:focus-visible { width: 16px; margin-left: 0; } .sb-now-check:hover .sb-x, .sb-x:focus-visible { opacity: 1; } .sb-x:hover { background: var(--fail-soft); color: var(--fail); }
+.sb-setup { color: var(--ink-2); text-align: left; } .sb-setup:hover { color: var(--accent); text-decoration: underline; }
+
+.sb-live { flex: 1; min-width: 0; display: flex; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), var(--shadow); animation: sb-img-in .3s; } .sb-live > .stage { flex: 1; }
+.sb-live-line { display: flex; align-items: center; gap: 8px; margin: 8px 6px 2px; color: var(--rec); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; } .sb-live-line::before, .sb-live-line::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--rec); box-shadow: none; } .sb-live-line::before { flex: 0 0 10px; }
+.sb-rail-end button:disabled { opacity: .5; }
+
+/* ---- the payoff: a journey that holds ---- */
+.sb-finale { position: absolute; left: 50%; bottom: 22px; z-index: 7; translate: -50% 0; display: flex; align-items: center; gap: 9px; padding: 8px 14px 8px 10px; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--pass) 88%, #fff), var(--pass)); color: #fff; font-size: 14px; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .35); pointer-events: none; animation: sb-finale 3.4s var(--spring) both; }
+.sb-finale > .glyph { animation: sb-stamp .7s .15s var(--spring) both; } .sb-finale b { font-size: 13px; } .sb-finale small { display: block; font-size: 11.5px; opacity: .88; }
+.sb-finale .streak { color: #fff; margin-left: 4px; padding: 3px 9px 3px 6px; border-radius: 12px; background: rgba(255, 255, 255, .2); }
+:root[data-theme="dark"] .sb-finale { color: #06210f; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sb-finale { color: #06210f; } } :root[data-theme="dark"] .sb-finale .streak { color: #06210f; }
+@keyframes sb-finale { 0% { opacity: 0; scale: .7; translate: -50% 22px; } 10% { opacity: 1; scale: 1; translate: -50% 0; } 90% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; translate: -50% 8px; } }
+/* Light crosses the picture once, like a medal catching the sun. */
+.sb-sheen { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; border-radius: 0 0 14px 14px; } .sb-sheen::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .5) 45%, rgba(255, 255, 255, .12) 55%, transparent); translate: -140% 0; animation: sb-sheen 1.25s .1s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes sb-sheen { to { translate: 420% 0; } }
+.sb-burst { position: absolute; left: 50%; bottom: 50px; z-index: 6; width: 0; height: 0; pointer-events: none; }
+.sb-burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 2.5px; background: var(--c); opacity: 0; animation: sb-burst 1.5s cubic-bezier(.12, .7, .25, 1) both; animation-delay: calc(var(--d) * 1ms + 120ms); }
+.sb-burst i:nth-child(3n) { border-radius: 50%; } .sb-burst i:nth-child(4n) { width: 5px; height: 11px; }
+@keyframes sb-burst { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); } }
+
+.sb-proof { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 7px; border-radius: 13px; font-size: 12px; font-weight: 600; color: var(--ink-2); background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background .14s, color .14s; white-space: nowrap; flex: none; } button.sb-proof:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); } .sb-proof.is-full { color: var(--pass); background: var(--pass-soft); } .sb-proof .proof { margin: 0; } .sb-proof .proof i.is-on { animation: sb-stamp .55s var(--spring); }
+.sb-pop-reply { font-size: 12.5px; padding-left: 9px; border-left: 2px solid var(--line-2); overflow-wrap: anywhere; } .sb-pop-reply b { margin-right: 4px; }
+.sb-pop-form { display: flex; gap: 6px; } .sb-pop-form .input { height: 28px; }
+
+.sb-sheets { display: inline-flex; gap: 2px; margin: 0 4px; } .sb-sheets .iconbtn { position: relative; }
+.sb-count { position: absolute; right: 0; top: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--say-bg); color: #1b1d22; font-size: 10px; font-weight: 750; display: grid; place-items: center; animation: sb-stamp .4s var(--spring); }
+/* The side sheet slides in and the picture makes room for it. */
+.sb-sheet { width: 344px; flex: none; border: 0; border-radius: 18px; overflow: hidden; background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), var(--shadow), var(--edge); animation: sb-sheet-in .38s var(--ease) both; } .sb-sheet.is-closing { animation: sb-sheet-out .24s cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes sb-sheet-in { from { margin-right: -356px; opacity: 0; } } @keyframes sb-sheet-out { to { margin-right: -356px; opacity: 0; } }
+.sb-sheet .panel-foot { background: transparent; }
+.sb-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); flex: none; }
+@media (max-width: 1180px) { .sb-sheet { position: absolute; right: 12px; top: 12px; bottom: 12px; z-index: 20; box-shadow: var(--shadow-lg), var(--edge); } @keyframes sb-sheet-in { from { translate: 30px 0; opacity: 0; } } @keyframes sb-sheet-out { to { translate: 30px 0; opacity: 0; } } }
+
+@keyframes sb-blink { 50% { opacity: 0; } }
+@keyframes sb-slide { from { opacity: 0; transform: translateX(9%); } 55% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes sb-spot { from { transform: scale(1.18); opacity: 0; } }
+@keyframes sb-halo { from { outline-offset: 3px; } to { outline-offset: 9px; } }
+@keyframes sb-ripple { from { transform: scale(.4); opacity: 1; } to { transform: scale(4.6); opacity: 0; } }
+@keyframes sb-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sb-seen { from { transform: scale(1.22); opacity: 0; } }
+@keyframes sb-stamp { from { scale: .3; opacity: 0; } }
+@keyframes sb-rise { from { opacity: 0; translate: var(--rise-x, 0) 14px; } }
+.sb-keycap, .sb-hint { --rise-x: -50%; }
+/* Choosing how to mark the picture for a comment: a pin, a box, an ellipse or an arrow. */
+.sb-hint.is-tools { pointer-events: auto; gap: 2px; padding: 4px 9px 4px 4px; }
+.sb-hint.is-tools button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 11px; color: rgba(255, 255, 255, .72); }
+.sb-hint.is-tools button:hover { background: rgba(255, 255, 255, .13); color: #fff; }
+.sb-hint.is-tools button.is-on { background: #fff; color: #1b1d22; }
+.sb-hint.is-tools kbd { margin-left: 7px; }
+.sb-screen.is-drawing { cursor: crosshair; touch-action: none; }
+.sb-pop-label { height: 28px; }
+@keyframes sb-drop { from { opacity: 0; translate: 0 -46px; } }
+@media (prefers-reduced-motion: reduce) { .sb *, .sb *::before, .sb *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } .sb-burst, .sb-sheen { display: none; } }
+@media (max-width: 860px) { .sb-main { padding: 8px; gap: 8px; } .sb-rail { display: none; } .sb .save-state, .sb .editor-name, .sb-proof { display: none; } .sb-fit { padding: 2px; } .sb .editor-actions .kbd { display: none; } }
+
+@media (max-height: 520px) { .sb-main { overflow: auto; } .sb-fit { --sb-chrome-height: 30px; min-height: 128px; } }
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 520px) {
+  .sb-rail { display: none; }
+  .sb-stage { flex-direction: row; align-items: stretch; gap: 8px; }
+  .sb-fit { min-width: 0; }
+  .dock { flex: 0 0 clamp(180px, 27vw, 250px); align-self: center; max-height: 100%; overflow-y: auto; }
+  .dock-main { gap: 8px; }
+}
+
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 360px) {
+  .dock-track { padding-block: 6px 4px; }
+  .dock-main { gap: 5px; padding-block: 4px 6px; }
+  .dock-caption { gap: 3px; }
+  .dock-sentence { font-size: 14px; line-height: 1.15; }
+}

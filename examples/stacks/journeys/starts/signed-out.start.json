@@ -1,0 +1,6 @@
+{
+  "name": "Signed out",
+  "description": "Robin has an account and nobody is signed in.",
+  "setup": "shop",
+  "values": { "shopper": "Robin", "signedIn": false }
+}

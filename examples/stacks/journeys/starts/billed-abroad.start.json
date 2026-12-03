@@ -1,0 +1,11 @@
+{
+  "name": "Billed abroad",
+  "description": "Sam lives in Poland and is billed in Germany.",
+  "setup": "shop",
+  "values": {
+    "shopper": "Sam",
+    "country": "PL",
+    "billing": { "prefill": { "country": "DE" } },
+    "items": [{ "name": "Rye bread", "aisle": "Bakery" }]
+  }
+}

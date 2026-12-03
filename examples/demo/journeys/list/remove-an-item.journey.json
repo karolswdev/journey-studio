@@ -1,0 +1,22 @@
+{
+  "name": "Remove an item from the list",
+  "setup": { "use": "shop", "preset": "weekly" },
+  "start": "/#/list",
+  "steps": [
+    {
+      "id": "c93ea2a3",
+      "action": "click",
+      "target": { "role": "button", "name": "Remove", "within": { "testId": "item-oat-milk" } },
+      "expect": [{ "id": "42729dd1", "type": "text", "text": "Remove Oat milk?" }]
+    },
+    {
+      "id": "f24e68e5",
+      "action": "click",
+      "target": { "role": "button", "name": "Remove item" },
+      "expect": [
+        { "id": "85e1e8de", "type": "hidden", "target": { "testId": "item-oat-milk" } },
+        { "id": "731f4603", "type": "text", "text": "1 of 2 left to buy" }
+      ]
+    }
+  ]
+}
