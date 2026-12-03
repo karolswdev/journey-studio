@@ -96,6 +96,32 @@ export async function newContext(browser, config, viewportId, { colorScheme, mot
   });
   context.setDefaultTimeout(config.timeout);
   context.setDefaultNavigationTimeout(Math.max(config.timeout, 15000));
+  // Chromium's headless shell has no media permission prompt UI and rejects getUserMedia with NotSupportedError instead
+  // of NotAllowedError even with --deny-permission-prompts. Enforce NotAllowedError consistently across Chrome and
+  // headless Chromium whenever the project asks for the camera to be denied.
+  if (b.camera === "denied") {
+    await context.addInitScript(() => {
+      const deny = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+      const md = navigator.mediaDevices;
+      if (md?.getUserMedia) {
+        const orig = md.getUserMedia.bind(md);
+        Object.defineProperty(md, "getUserMedia", {
+          configurable: true,
+          value: (constraints) => (constraints?.video ? deny() : orig(constraints)),
+        });
+      }
+      if (navigator.permissions?.query) {
+        const origQuery = navigator.permissions.query.bind(navigator.permissions);
+        Object.defineProperty(navigator.permissions, "query", {
+          configurable: true,
+          value: (desc) =>
+            desc?.name === "camera"
+              ? Promise.resolve({ state: "denied", name: "camera", onchange: null, addEventListener() {}, removeEventListener() {}, dispatchEvent: () => false })
+              : origQuery(desc),
+        });
+      }
+    });
+  }
   if (b.initScript) await context.addInitScript(b.initScript);
   await stayOnTheApp(context, config);
   return { context, viewport: v };

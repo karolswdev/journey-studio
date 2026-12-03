@@ -108,7 +108,7 @@ select.input { padding-right: 6px; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 15px; border-radius: 13px; background: color-mix(in srgb, #14161d 88%, transparent); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); color: #f3f4f8; box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .1); max-width: min(560px, 92vw); animation: rise .4s var(--spring); }
 .toast.is-error { background: var(--fail); color: #fff; } .toast.is-warn { background: #8a5a00; color: #fff; }
 .toast-action { font-weight: 650; text-decoration: underline; white-space: nowrap; } .toast-close { opacity: .7; display: grid; place-items: center; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: 0s !important; } }
 
 /* ---- moving between pages: a quick cross-fade, and a journey's picture growing into the stage ---- */
 /* Moving between pages: what frames the work stays still, the page itself leaves quietly and the next one rises in. */

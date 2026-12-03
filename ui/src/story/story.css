@@ -364,7 +364,7 @@
 .sb-screen.is-drawing { cursor: crosshair; touch-action: none; }
 .sb-pop-label { height: 28px; }
 @keyframes sb-drop { from { opacity: 0; translate: 0 -46px; } }
-@media (prefers-reduced-motion: reduce) { .sb *, .sb *::before, .sb *::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important; } .sb-burst, .sb-sheen { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sb *, .sb *::before, .sb *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: 0s !important; } .sb-burst, .sb-sheen { display: none; } }
 @media (max-width: 860px) { .sb-main { padding: 8px; gap: 8px; } .sb-rail { display: none; } .sb .save-state, .sb .editor-name, .sb-proof { display: none; } .sb-fit { padding: 2px; } .sb .editor-actions .kbd { display: none; } }
 
 @media (max-height: 520px) { .sb-main { overflow: auto; } .sb-fit { --sb-chrome-height: 30px; min-height: 128px; } }
