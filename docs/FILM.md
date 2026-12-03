@@ -1,6 +1,41 @@
-# The film
+# 60 fps Film Recording
 
-How a run's film is made, what it measured on a real app, and what is not done yet. How to use it is in the README, *Film*.
+Journey Studio can record a continuous, constant-frame-rate video (`film.mp4` or `.webm`) alongside step markers (`film.json`) for any web or iOS journey run — so reviewers can scrub animations, transitions, and sheet physics frame by frame (`←` `→`, 0.25×–1×) in the Studio player.
+
+Film capture is opt-in and never alters step screenshots or unfilmed runs.
+
+## Usage
+
+```sh
+# Film a single journey
+npx journey-studio run checkout/pay --film
+
+# Film across viewports and themes
+npx journey-studio run --film --viewport phone --color-scheme light,dark
+```
+
+Or enable by default in `journey.config.mjs`:
+
+```js
+capture: { film: { enabled: true } }
+```
+
+Requires `ffmpeg` on `PATH` (e.g. `brew install ffmpeg` or `sudo apt-get install ffmpeg`; falls back to Playwright's bundled ffmpeg for WebM). Outputs live in `.journey-studio/runs/<runId>/film.mp4` and `film.json`.
+
+## Settings (`capture.film` / CLI)
+
+| Option / Flag | Default | Description |
+| --- | --- | --- |
+| `fps` / `--film-fps` | `60` | Output frames per second |
+| `scale` / `--film-scale` | Viewport DPR | Output pixel density |
+| `quality` | `90` | Captured JPEG frame quality |
+| `crf` | `18` | x264 quality (lower = sharper) |
+| `pointer` / `--no-pointer` | `true` | Render gliding pointer, click ripples, and typing overlay (secrets masked) |
+| `hold`, `beat` | `1200`, `350` | End hold and inter-step pause (ms) |
+| `quiet`, `network`, `animations` | `250`, `1500`, `3000` | Settling thresholds (ms) |
+| `motion` / `--motion` | `"full"` | `"full"` or `"reduced"` |
+| `gpu` / `--no-gpu` | `"auto"` | Hardware rendering (enabled by default on macOS for 60 fps at 3×) |
+| `encoder`, `ffmpeg` | `"auto"` | Explicit encoder or `ffmpeg` binary path (`JOURNEY_FFMPEG`) |
 
 ## Design
 
